@@ -15,7 +15,7 @@ export const DEMO_IG_ID = "170000000000001"
 
 /** The made-up pages the demo "finds" with its made-up Meta token. */
 export const DEMO_PAGES = [
-  { pageId: DEMO_PAGE_ID, name: "BeHero", token: "demo-token-1", instagram: { id: DEMO_IG_ID, username: "behero.ge" } },
+  { pageId: DEMO_PAGE_ID, name: "Demo Brand", token: "demo-token-1", instagram: { id: DEMO_IG_ID, username: "demo.brand" } },
   { pageId: "200000000000002", name: "Demo Studio", token: "demo-token-2", instagram: { id: "270000000000002", username: "demo.studio" } },
   { pageId: "200000000000003", name: "Demo Café", token: "demo-token-3", instagram: { id: "270000000000003", username: "demo.cafe" } },
   { pageId: "200000000000004", name: "Demo Films", token: "demo-token-4", instagram: null },

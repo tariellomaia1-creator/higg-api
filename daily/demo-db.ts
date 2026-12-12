@@ -82,7 +82,7 @@ function queueSeeds(): QueueSeed[] {
   const rows: QueueSeed[] = []
   const add = (channel: string, kind: "video" | "image", file: string, asset: string, caption: string, when: string, branding: string | null = null) =>
     rows.push({ channel, kind, file, asset, caption, when, branding })
-  // BeHero · Facebook: 15 files over three days.
+  // Demo Brand · Facebook: 15 files over three days.
   add("fb", "video", "lesson-01.mp4", "clip-1.mp4", "Tired of re-solving what you already know? 🎯\n\nPractice only where you make mistakes.\n🎁 Message us to try it free!", SOON(2), "done")
   add("fb", "image", "poster-01.jpg", "poster-1.jpg", "Exam coming up? ⏳ Spend the time wisely.\n\n🎁 Message us to try it free!", AT(1, "13:00"))
   add("fb", "video", "lesson-02.mp4", "clip-2.mp4", "Smart practice beats more practice. 🧠\n\n🎁 Try it free!", AT(1, "17:00"))
@@ -98,7 +98,7 @@ function queueSeeds(): QueueSeed[] {
   add("fb", "video", "lesson-08.mp4", "clip-3.mp4", "Five minutes a day adds up. ⏱️", AT(3, "17:00"))
   add("fb", "image", "poster-06.jpg", "poster-2.jpg", "Your plan for tomorrow. 📅", AT(3, "21:00"))
   add("fb", "video", "lesson-09.mp4", "clip-4.mp4", "Celebrate the small wins. 🏆", AT(3, "23:00"))
-  // BeHero · Instagram.
+  // Demo Brand · Instagram.
   add("ig", "video", "lesson-01.mp4", "clip-1.mp4", "Which topics cost you points? 📉\n\n🎁 Message us to try it free!", SOON(4), "done")
   add("ig", "video", "lesson-02.mp4", "clip-2.mp4", "Prepare at your own pace. 🚀", AT(1, "12:30"))
   add("ig", "image", "poster-01.jpg", "poster-1.jpg", "Exam coming up? ⏳", AT(1, "15:30"))
@@ -123,6 +123,15 @@ function seedSql(sizes: Record<string, number>): string {
       { id: "igu_270000000000002", label: "Demo Studio · Instagram (@demo.studio)", pageId: "200000000000002" },
       { id: "fbp_200000000000003", label: "Demo Café · Facebook", pageId: "200000000000003" },
     ]))}),
+    ('queue_default_caption', ${q("Practice smarter, not harder. 🎯\n\n🎁 Message us to try it free!")}),
+    ('ig_queue_default_caption', ${q("Practice smarter, not harder. 🎯\n\n🎁 Message us to try it free!")}),
+    ('caption_variants', ${q(JSON.stringify([
+      "Tired of re-solving what you already know? 🎯\n\nPractice only where you make mistakes.\n🎁 Message us to try it free!",
+      "Exam coming up? ⏳ Spend the time wisely.\n\n✅ Practice tests\n✅ Video solutions\n🎁 Try it free!",
+      "Smart practice beats more practice. 🧠\n\n🔁 Practice on your own mistakes\n🎯 Focus on weak topics\n🎁 Message us to try it free!",
+    ]))}),
+    ('caption_footer', ${q("Try it free 👉 example.com\n#autopostdaily")}),
+    ('caption_footer_applied', ${q("Try it free 👉 example.com\n#autopostdaily")}),
     ('caption_variants_applied', 'demo'), ('ig_five_per_day_done', 'demo'),
     ('gmonreal_setup_done', 'demo'), ('mirror_fb_to_ig_done', 'demo');`)
   let position = 0

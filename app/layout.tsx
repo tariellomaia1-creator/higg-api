@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next"
 import { IBM_Plex_Mono, Inter, Space_Grotesk } from "next/font/google"
 
 import { DemoBanner } from "@/components/daily/demo-banner"
+import { APP_NAME, IS_DEMO_BUILD } from "@/lib/app-name"
 import { cn } from "@/lib/utils"
 
 import "./globals.css"
@@ -25,8 +26,10 @@ const plexMono = IBM_Plex_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "BeHero AI Video",
-  description:
+  title: IS_DEMO_BUILD ? APP_NAME : "BeHero AI Video",
+  description: IS_DEMO_BUILD
+    ? "Plan videos and images and auto-post them to Facebook and Instagram. A demo with sample data."
+    :
     "Create AI video and images on behero.ge with Seedance, Kling, Wan, Soul, Flux and more, using your own Higgsfield API key.",
 }
 
