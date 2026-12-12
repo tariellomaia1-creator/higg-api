@@ -257,11 +257,13 @@ export function DailyPlanner() {
           >
             <Clapperboard className="size-4" /> სტუდია
           </Link>
-          <form action={logout}>
-            <Button variant="ghost" type="submit" aria-label="გასვლა">
-              <LogOut />
-            </Button>
-          </form>
+          {setup?.demo ? null : (
+            <form action={logout}>
+              <Button variant="ghost" type="submit" aria-label="გასვლა">
+                <LogOut />
+              </Button>
+            </form>
+          )}
         </div>
       </div>
 

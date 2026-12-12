@@ -17,9 +17,11 @@ function isPublicPath(pathname: string): boolean {
 export async function proxy(request: NextRequest) {
   if (isPublicPath(request.nextUrl.pathname)) return NextResponse.next()
   const isLogin = request.nextUrl.pathname === "/login"
-  const signedIn = await isValidSession(
-    request.cookies.get(SESSION_COOKIE)?.value
-  )
+  // The public demo (DEMO_MODE=1) has no password: it holds only sample data
+  // and nothing in it reaches a real account.
+  const open = process.env.DEMO_MODE?.trim() === "1"
+  const signedIn =
+    open || (await isValidSession(request.cookies.get(SESSION_COOKIE)?.value))
   if (!signedIn && !isLogin)
     return NextResponse.redirect(new URL("/login", request.url))
   if (signedIn && isLogin)

@@ -59,6 +59,8 @@ import { requireSession } from "./session"
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string }
 
 export type SetupStatus = {
+  /** The public demo: no password, so no sign-out button. */
+  demo: boolean
   database: boolean
   blob: boolean
   generator: boolean
@@ -124,9 +126,10 @@ export async function logout(): Promise<void> {
 export async function getSetupStatus(): Promise<Result<SetupStatus>> {
   return guard(async () => {
     if (isDemo())
-      return { database: true, blob: true, generator: true, facebook: true, instagram: true, scheduler: true }
+      return { demo: true, database: true, blob: true, generator: true, facebook: true, instagram: true, scheduler: true }
     const meta = metaConfig()
     return {
+      demo: false,
       database: Boolean(process.env.DATABASE_URL ?? process.env.POSTGRES_URL),
       blob: blobConfigured(),
       generator: Boolean(process.env.KIE_API_KEY?.trim()),

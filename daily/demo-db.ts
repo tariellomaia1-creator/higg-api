@@ -192,6 +192,7 @@ export async function resetDemo(): Promise<void> {
   const state = holder.__demoDb
   if (!state) return
   await state.ready
+  if (Date.now() - state.seededAt < 10_000) return // just reset: ignore repeated presses
   state.ready = seed(state)
   await state.ready
 }
