@@ -3,6 +3,8 @@ import "server-only"
 import { neon } from "@neondatabase/serverless"
 
 import type { ItemKind } from "./config"
+import { isDemo } from "./demo"
+import { demoClient } from "./demo-db"
 
 export type GenStatus = "pending" | "generating" | "ready" | "failed"
 export type PublishStatus =
@@ -55,6 +57,8 @@ export class StorageNotConfiguredError extends Error {
 }
 
 async function db(): Promise<Sql> {
+  // Demo mode: an in-process database with sample data, never Neon.
+  if (isDemo()) return demoClient<Sql>(createSchema)
   if (!client) {
     const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL
     if (!url) throw new StorageNotConfiguredError()

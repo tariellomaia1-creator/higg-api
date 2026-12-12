@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 
+import { isDemo } from "@/daily/demo"
 import { appendUploadChunk } from "@/daily/local-storage"
 import { requireSession } from "@/daily/session"
 import { limitsFor } from "@/daily/upload-limits"
@@ -20,6 +21,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   } catch {
     return NextResponse.json({ error: "Sign in first." }, { status: 401 })
   }
+  if (isDemo())
+    return NextResponse.json({ error: "დემო ვერსიაში ფაილის ატვირთვა გამორთულია." }, { status: 403 })
   try {
     const id = request.headers.get("x-upload-id") ?? ""
     const pathname = decodeURIComponent(request.headers.get("x-upload-path") ?? "")

@@ -1,6 +1,7 @@
 import "server-only"
 
 import type { PublishStatus } from "./db"
+import { isDemo } from "./demo"
 import {
   createInstagramContainer,
   instagramContainerStatus,
@@ -44,6 +45,17 @@ export async function postToMeta(
     reel?: boolean
   }
 ): Promise<MetaPostOutcome> {
+  // Demo mode: pretend to post, send nothing anywhere.
+  if (isDemo()) {
+    const stamp = Date.now()
+    return {
+      status: "published",
+      fbPostId: input.targets.facebook ? `${meta.pageId}_${stamp}` : input.state.fbPostId,
+      igContainerId: input.state.igContainerId,
+      igMediaId: input.targets.instagram ? `demo${stamp}` : input.state.igMediaId,
+      error: null,
+    }
+  }
   const errors: string[] = input.continuing && input.previousError ? [input.previousError] : []
   let { fbPostId, igContainerId, igMediaId } = input.state
   let pending = false

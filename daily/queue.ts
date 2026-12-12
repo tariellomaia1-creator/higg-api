@@ -6,6 +6,7 @@ import { deleteStoredFile, readFile, signedReadUrl } from "./blob-server"
 import { brandStoredVideo, isVerticalVideo, probeVideoUrl } from "./brand"
 import { CAPTION_VARIANTS, GMONREAL_PAGE_ID, GMONREAL_TIMES, GMONREAL_VARIANTS, parseVariants } from "./caption-variants"
 import { channelTarget, enablePageChannels, isBeheroChannel, listChannels } from "./channels"
+import { isDemo } from "./demo"
 import {
   channelMediaUrls,
   clearQueueMedia,
@@ -302,6 +303,18 @@ export async function advanceQueueItem(item: QueueItem): Promise<QueueStatus> {
   const target = await channelTarget(item.channel)
   if (!target) throw new Error("ეს არხი დაკავშირებული არ არის (Meta token / გვერდის წვდომა).")
   const settings = await readQueueSettings(item.channel)
+  // Demo mode: mark it posted, send nothing, keep the shared sample file.
+  if (isDemo()) {
+    const stamp = Date.now()
+    await saveQueuePublish(item.id, {
+      status: "published",
+      fbPostId: target.facebook ? `${target.meta.pageId}_${stamp}` : item.fbPostId,
+      igContainerId: item.igContainerId,
+      igMediaId: target.instagram ? `demo${stamp}` : item.igMediaId,
+      error: null,
+    })
+    return "published"
+  }
   const continuing = item.status === "publishing"
   let media: string | null = null
   if (!continuing && item.kind === "video" && !brandingSettled(item.branding)) {
@@ -388,7 +401,7 @@ export async function processQueue(
   }
   // Ahead of time: badge one more waiting video per pass, so posting
   // itself rarely has to wait for ffmpeg.
-  const next = await nextUnbrandedVideo()
+  const next = isDemo() ? null : await nextUnbrandedVideo()
   if (next) {
     try {
       await brandQueueItem(next)

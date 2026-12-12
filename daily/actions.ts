@@ -4,6 +4,7 @@ import { cookies } from "next/headers"
 import { redirect } from "next/navigation"
 
 import { blobConfigured } from "./blob"
+import { isDemo } from "./demo"
 import { deleteStoredFile, isBlobUrl as isStoredUrl } from "./blob-server"
 import { buildCaption } from "./caption"
 import {
@@ -122,6 +123,8 @@ export async function logout(): Promise<void> {
 
 export async function getSetupStatus(): Promise<Result<SetupStatus>> {
   return guard(async () => {
+    if (isDemo())
+      return { database: true, blob: true, generator: true, facebook: true, instagram: true, scheduler: true }
     const meta = metaConfig()
     return {
       database: Boolean(process.env.DATABASE_URL ?? process.env.POSTGRES_URL),
@@ -137,6 +140,7 @@ export async function getSetupStatus(): Promise<Result<SetupStatus>> {
 /** Live kie.ai balance for the account behind KIE_API_KEY. */
 export async function getCreditBalance(): Promise<Result<number>> {
   return guard(async () => {
+    if (isDemo()) return 1240
     const key = kieApiKey()
     if (!key) throw new Error("KIE_API_KEY is not set.")
     return getKieBalance(key)
@@ -362,6 +366,7 @@ export async function retryPublish(id: unknown): Promise<Result<null>> {
     planner so results appear without waiting for the cron. */
 export async function refreshGenerating(): Promise<Result<number>> {
   return guard(async () => {
+    if (isDemo()) return 0 // nothing is ever really generating in the demo
     const polled = await pollInFlight()
     await continuePublishing()
     return polled.completed

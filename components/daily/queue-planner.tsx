@@ -22,6 +22,7 @@ import { useCallback, useEffect, useRef, useState } from "react"
 import type { ChannelInfo } from "@/daily/channels"
 import type { QueueChannel, QueueItem } from "@/daily/db"
 import {
+  addDemoSample,
   addQueueFiles,
   applyQueueCaptions,
   getQueueView,
@@ -185,6 +186,19 @@ export function QueuePlanner({ channel }: { channel: QueueChannel }) {
     await load()
   }
 
+  const [sampleBusy, setSampleBusy] = useState(false)
+
+  /** Demo only: a sample file instead of an upload. */
+  async function addSample(kind: "video" | "image") {
+    setSampleBusy(true)
+    setError(null)
+    const result = await addDemoSample(channel, kind, targets)
+    if (!result.ok) setError(result.error)
+    else setNotice(`სატესტო ფაილი დაემატა (${result.data} რიგში).`)
+    setSampleBusy(false)
+    await load()
+  }
+
   async function act(run: () => Promise<{ ok: boolean; error?: string }>) {
     const result = await run()
     if (!result.ok && result.error) setError(result.error)
@@ -284,6 +298,29 @@ export function QueuePlanner({ channel }: { channel: QueueChannel }) {
                   ))}
               </fieldset>
             ) : null}
+            {view.demo ? (
+              <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-border bg-muted/40 p-6 text-center text-sm">
+                <p>
+                  დემო ვერსიაში საკუთარი ფაილის ატვირთვა გამორთულია. დაამატე სატესტო ფაილი და ნახე, როგორ ჩადგება რიგში.
+                </p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button
+                    variant="secondary"
+                    disabled={sampleBusy}
+                    onClick={() => void addSample("video")}
+                  >
+                    <Film /> დაამატე სატესტო ვიდეო
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    disabled={sampleBusy}
+                    onClick={() => void addSample("image")}
+                  >
+                    <ImageIcon /> დაამატე სატესტო პოსტერი
+                  </Button>
+                </div>
+              </div>
+            ) : (
             <div
               onDragOver={(event) => event.preventDefault()}
               onDrop={(event) => {
@@ -312,6 +349,7 @@ export function QueuePlanner({ channel }: { channel: QueueChannel }) {
                 }}
               />
             </div>
+            )}
             {upload ? (
               <div className="flex flex-col gap-1 text-sm" role="status">
                 <span>

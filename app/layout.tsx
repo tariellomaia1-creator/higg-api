@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { IBM_Plex_Mono, Inter, Space_Grotesk } from "next/font/google"
 
+import { DemoBanner } from "@/components/daily/demo-banner"
 import { cn } from "@/lib/utils"
 
 import "./globals.css"
@@ -47,6 +48,7 @@ export default function RootLayout({
     >
       <body className="min-h-svh bg-background text-foreground">
         {children}
+        <DemoBanner />
       </body>
     </html>
   )

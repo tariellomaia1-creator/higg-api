@@ -1,5 +1,7 @@
 import "server-only"
 
+import { DEMO_IG_ID, DEMO_PAGE_ID, isDemo } from "./demo"
+
 /** Facebook Page + linked Instagram Business account publishing via the
     Graph API. The page access token never leaves the server. */
 
@@ -11,6 +13,8 @@ export type MetaConfig = {
 }
 
 export function metaConfig(): MetaConfig | null {
+  if (isDemo())
+    return { pageId: DEMO_PAGE_ID, token: "demo-token-1", igUserId: DEMO_IG_ID, version: "v23.0" }
   const pageId = process.env.META_PAGE_ID?.trim()
   // A user token alone is enough: BeHero's page token is then taken from its
   // page list (daily/channels.ts beheroMeta).
@@ -37,6 +41,8 @@ async function graph(
   path: string,
   params: Record<string, string>
 ): Promise<Record<string, unknown>> {
+  // Demo mode never talks to Facebook.
+  if (isDemo()) throw new MetaError("Demo mode: no calls to Meta.")
   const url = new URL(`https://graph.facebook.com/${config.version}/${path}`)
   const body = new URLSearchParams({ ...params, access_token: config.token })
   const response =

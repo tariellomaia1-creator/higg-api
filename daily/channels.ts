@@ -2,6 +2,7 @@ import "server-only"
 
 import type { QueueChannel } from "./db"
 import { getSetting, setSetting } from "./db"
+import { DEMO_PAGES, isDemo } from "./demo"
 import type { MetaConfig } from "./meta"
 import { metaConfig } from "./meta"
 
@@ -49,6 +50,7 @@ let cache: { at: number; pages: PageWithToken[] } | null = null
 /** Tokens that may be a user token: META_USER_ACCESS_TOKEN, and
     META_PAGE_ACCESS_TOKEN too, in case a user token was put there. */
 function userTokenCandidates(): string[] {
+  if (isDemo()) return ["demo-token"]
   const list = [process.env.META_USER_ACCESS_TOKEN?.trim(), process.env.META_PAGE_ACCESS_TOKEN?.trim()]
   return [...new Set(list.filter((token): token is string => Boolean(token)))]
 }
@@ -57,6 +59,7 @@ function userTokenCandidates(): string[] {
     tokens. Tries each candidate token (a page token cannot list pages).
     Cached for 10 minutes per server instance. */
 async function pagesWithTokens(): Promise<PageWithToken[]> {
+  if (isDemo()) return DEMO_PAGES.map((page) => ({ ...page }))
   const tokens = userTokenCandidates()
   if (tokens.length === 0) return []
   if (cache && Date.now() - cache.at < 10 * 60_000) return cache.pages
@@ -285,6 +288,15 @@ let tokenCache: { at: number; list: TokenStatus[] } | null = null
     (a token may inspect itself). The earlier of the token's own expiry and
     its data-access expiry counts. Cached for an hour. */
 export async function metaTokenStatus(): Promise<TokenStatus[]> {
+  if (isDemo())
+    return [
+      {
+        variable: "META_USER_ACCESS_TOKEN",
+        valid: true,
+        expiresAt: new Date(Date.now() + 52 * 24 * 60 * 60 * 1000).toISOString(),
+        error: null,
+      },
+    ]
   if (tokenCache && Date.now() - tokenCache.at < 60 * 60_000) return tokenCache.list
   const entries = [
     ["META_USER_ACCESS_TOKEN", process.env.META_USER_ACCESS_TOKEN?.trim()],
