@@ -4,7 +4,9 @@
 import { deleteStoredFile, isBlobUrl as isStoredUrl, signedReadUrl } from "./blob-server"
 import { parseBlocks } from "./blocks"
 import { formatVariants } from "./caption-variants"
-import { discoverPages, listChannels, metaTokenStatus, saveExtraChannels } from "./channels"
+import { beheroMeta, discoverPages, listChannels, metaTokenStatus, saveExtraChannels } from "./channels"
+import { DEMO_QUEUE_LIMIT, SAMPLE_POSTERS, SAMPLE_VIDEOS, isDemo } from "./demo"
+import { copySample } from "./demo-db"
 import type { ChannelInfo, DiscoveredPage, TokenStatus } from "./channels"
 import {
   deleteQueueItem,
@@ -34,6 +36,7 @@ import {
   setupGmonrealOnce,
   copyToChannel,
   mirrorFacebookBacklogOnce,
+  processQueue,
   distributeCaptionVariants,
   readCaptionVariants,
   saveCaptionVariants,
@@ -70,6 +73,8 @@ function asId(value: unknown): string {
 }
 
 export type QueueView = {
+  /** Public demo: nothing is really posted, uploads are replaced by samples. */
+  demo: boolean
   channel: QueueChannel
   /** The open channel, and every channel for the tabs and upload targets. */
   current: ChannelInfo
@@ -95,8 +100,17 @@ async function fillEmptyQueueCaptions(channel: QueueChannel, caption: string): P
     if (!item.caption) await setQueueCaption(item.id, caption)
 }
 
+/** Demo mode has no cron: whoever has the page open runs the posting step
+    (posts whose time has come are "published"). */
+async function demoTick(): Promise<void> {
+  const meta = await beheroMeta()
+  if (meta) await processQueue(meta, new Date())
+  await setSetting("last_tick_at", new Date().toISOString())
+}
+
 export async function getQueueView(channelInput: unknown): Promise<Result<QueueView>> {
   return guard(async () => {
+    if (isDemo()) await demoTick()
     await applyCaptionVariantsOnce()
     await applyInstagramFiveOnce()
     await setupGmonrealOnce()
@@ -116,6 +130,7 @@ export async function getQueueView(channelInput: unknown): Promise<Result<QueueV
       metaTokenStatus(),
     ])
     return {
+      demo: isDemo(),
       channel,
       current,
       channels,
@@ -337,5 +352,45 @@ export async function removeUnreachableQueueItems(): Promise<Result<number>> {
         }
     for (const channel of await listChannels()) await rescheduleQueue(channel.id)
     return removed
+  })
+}
+
+/** Demo only: adds a sample video or poster to the open queue (and the
+    other ticked channels), in place of uploading a file. */
+export async function addDemoSample(
+  channelInput: unknown,
+  kindInput: unknown,
+  alsoChannels?: unknown
+): Promise<Result<number>> {
+  return guard(async () => {
+    if (!isDemo()) throw new Error("Only in the demo.")
+    const channel = asChannel(channelInput)
+    const kind = kindInput === "image" ? "image" : "video"
+    const known = new Set((await listChannels()).map((entry) => entry.id))
+    const extra = Array.isArray(alsoChannels)
+      ? alsoChannels.filter((id): id is string => typeof id === "string" && known.has(id) && id !== channel)
+      : []
+    const targets = [channel, ...new Set(extra)]
+    for (const target of targets)
+      if ((await listQueuedInOrder(target)).length >= DEMO_QUEUE_LIMIT)
+        throw new Error(`დემოში რიგში მაქსიმუმ ${DEMO_QUEUE_LIMIT} ფაილია. დააჭირე „თავიდან დაწყებას“.`)
+    const assets = kind === "video" ? SAMPLE_VIDEOS : SAMPLE_POSTERS
+    const asset = assets[Math.floor(Math.random() * assets.length)] ?? assets[0]!
+    const stamp = Date.now()
+    const label = kind === "video" ? `sample-${stamp % 1000}.mp4` : `sample-${stamp % 1000}.jpg`
+    for (const target of targets) {
+      const copy = await copySample(asset, `added-${stamp}-${target}-${asset}`)
+      await copyToChannel(target, [
+        {
+          kind,
+          fileName: label,
+          mediaUrl: copy.url,
+          mediaType: kind === "video" ? "video/mp4" : "image/jpeg",
+          bytes: copy.bytes,
+          branding: null,
+        },
+      ])
+    }
+    return targets.length
   })
 }

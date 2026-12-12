@@ -1,4 +1,5 @@
 import "server-only"
+import { isDemo } from "./demo"
 
 /** kie.ai Market API: one endpoint creates a task for any model, one reads
     its state. The HTTP status is 200 even on failure, so every answer is
@@ -67,6 +68,8 @@ async function call(
   path: string,
   body?: unknown
 ): Promise<Record<string, unknown>> {
+  // Demo mode never talks to kie.ai.
+  if (isDemo()) throw new KieError(503, "Demo mode: no calls to kie.ai.")
   const response = await fetch(`${BASE_URL}${path}`, {
     method,
     headers: {
@@ -139,6 +142,8 @@ export async function uploadToKie(
   contentType: string,
   fileName: string
 ): Promise<string> {
+  // Demo mode never talks to kie.ai.
+  if (isDemo()) throw new KieError(503, "Demo mode: no calls to kie.ai.")
   const form = new FormData()
   form.append("file", new Blob([new Uint8Array(bytes)], { type: contentType }), fileName)
   form.append("uploadPath", "behero-daily/start")
@@ -169,6 +174,8 @@ export async function uploadToKie(
 
 /** Remaining credits on the account that owns this key. */
 export async function getKieBalance(apiKey: string): Promise<number> {
+  // Demo mode never talks to kie.ai.
+  if (isDemo()) throw new KieError(503, "Demo mode: no calls to kie.ai.")
   const response = await fetch(`${BASE_URL}/api/v1/chat/credit`, {
     headers: { Authorization: `Bearer ${apiKey}` },
     cache: "no-store",

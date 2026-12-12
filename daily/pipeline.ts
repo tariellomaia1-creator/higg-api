@@ -4,6 +4,8 @@ import "server-only"
 import { deleteStoredFile, isBlobUrl, readFile, signedReadUrl, storeFile } from "./blob-server"
 import { postToMeta } from "./publish"
 import { beheroMeta } from "./channels"
+import { isDemo } from "./demo"
+import { demoResult } from "./demo-db"
 import { processQueue } from "./queue"
 import { buildCaption } from "./caption"
 import sharp from "sharp"
@@ -17,6 +19,7 @@ import {
   tbilisiNow,
 } from "./config"
 import {
+  listDay,
   listGeneratable,
   listGenerating,
   getSetting,
@@ -103,6 +106,17 @@ export async function runTick(
     notes: [],
   }
   await setSetting("last_tick_at", now.toISOString()).catch(() => undefined)
+  // Demo mode: "generate" today's planned slots with sample results.
+  if (isDemo()) {
+    for (const item of await listDay(day))
+      if (item.status === "pending" && item.prompt && (item.kind === "poster" || item.startImageUrl)) {
+        await generateItemNow(item)
+        report.submitted++
+        report.completed++
+      }
+    report.notes.push("დემო: გენერაცია სიმულაციაა, kie.ai-ს არ ეძახის.")
+    return report
+  }
   const apiKey = requireKieKey()
 
   // 1. Running generations.
@@ -208,6 +222,13 @@ export async function generateItemNow(item: DailyItem): Promise<void> {
   if (!item.prompt) throw new Error("ჯერ პრომტი დაწერე და შეინახე.")
   if (item.kind === "video" && !item.startImageUrl)
     throw new Error("ჯერ start image ატვირთე და შეინახე.")
+  if (isDemo()) {
+    // Simulated: a sample result appears at once; no credits are used.
+    const sample = await demoResult(item.kind === "video" ? "video" : "image")
+    await markSubmitted(item.id, `demo-${Date.now()}`)
+    await markReady(item.id, sample.url, sample.bytes)
+    return
+  }
   const apiKey = requireKieKey()
   const task =
     item.kind === "video"

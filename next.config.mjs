@@ -11,12 +11,25 @@ const BRANDING_FILES = [
   "./daily/assets/watermark.png",
 ]
 
+// Demo mode (DEMO_MODE=1): an in-process Postgres (PGlite) reads its WASM and
+// data files at run time, and the sample media is copied from demo-assets/.
+const DEMO_FILES = [
+  "./demo-assets/**/*",
+  "./node_modules/@electric-sql/pglite/package.json",
+  "./node_modules/@electric-sql/pglite/dist/*.js",
+  "./node_modules/@electric-sql/pglite/dist/*.cjs",
+  "./node_modules/@electric-sql/pglite/dist/*.wasm",
+  "./node_modules/@electric-sql/pglite/dist/*.data",
+]
+
 /** Plain JavaScript (not next.config.ts): hosts with an older glibc, such
     as Hostinger, cannot load the native SWC that compiles a TS config.
     @type {import("next").NextConfig} */
 const nextConfig = {
   agentRules: false,
+  serverExternalPackages: ["@electric-sql/pglite"],
   outputFileTracingIncludes: {
+    "/**/*": DEMO_FILES,
     "/api/cron/tick": BRANDING_FILES,
     "/queue": BRANDING_FILES,
     "/queue/instagram": BRANDING_FILES,

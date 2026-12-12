@@ -4,6 +4,7 @@ import type { HandleUploadPresignedBody } from "@vercel/blob/client"
 import { NextResponse } from "next/server"
 
 import { blobConfigured, usesVercelBlob } from "@/daily/blob"
+import { isDemo } from "@/daily/demo"
 import { limitsFor } from "@/daily/upload-limits"
 import { requireSession } from "@/daily/session"
 
@@ -34,6 +35,8 @@ export async function POST(request: Request): Promise<NextResponse> {
   } catch {
     return NextResponse.json({ error: "Sign in first." }, { status: 401 })
   }
+  if (isDemo())
+    return NextResponse.json({ error: "დემო ვერსიაში ფაილის ატვირთვა გამორთულია." }, { status: 403 })
   if (!usesVercelBlob())
     return NextResponse.json(
       {

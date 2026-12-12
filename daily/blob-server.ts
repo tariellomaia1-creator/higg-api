@@ -2,6 +2,7 @@ import "server-only"
 
 import { del, get, issueSignedToken, presignUrl, put } from "@vercel/blob"
 
+import { isDemo } from "./demo"
 import {
   deleteLocalFile,
   isLocalUrl,
@@ -123,6 +124,7 @@ export async function signedReadUrl(url: string, hours = 12): Promise<string> {
 
 /** Deletes a stored file (Blob or local disk); missing files are ignored. */
 export async function deleteStoredFile(url: string | string[]): Promise<void> {
+  if (isDemo()) return // the demo's sample files are shared; never delete them
   const list = Array.isArray(url) ? url : [url]
   const local = list.filter(isLocalUrl)
   const remote = list.filter((entry) => !isLocalUrl(entry))
