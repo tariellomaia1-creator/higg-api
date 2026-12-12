@@ -37,6 +37,11 @@ export function asChannel(value: unknown): QueueChannel {
   return typeof value === "string" && CHANNEL_PATTERN.test(value) ? value : "fb"
 }
 
+/** How the two main channels are named: the demo shows a made-up brand. */
+function brandName(): string {
+  return isDemo() ? "Demo Brand" : "BeHero"
+}
+
 export function isBeheroChannel(channel: QueueChannel): boolean {
   return channel === "fb" || channel === "ig"
 }
@@ -211,7 +216,7 @@ export async function listChannels(): Promise<ChannelInfo[]> {
   const base: ChannelInfo[] = [
     {
       id: "fb",
-      label: "BeHero · Facebook",
+      label: `${brandName()} · Facebook`,
       platform: "facebook",
       pageId: meta?.pageId ?? null,
       connected: Boolean(meta),
@@ -219,7 +224,7 @@ export async function listChannels(): Promise<ChannelInfo[]> {
     },
     {
       id: "ig",
-      label: "BeHero · Instagram",
+      label: `${brandName()} · Instagram`,
       platform: "instagram",
       pageId: meta?.pageId ?? null,
       connected: Boolean(meta?.igUserId),

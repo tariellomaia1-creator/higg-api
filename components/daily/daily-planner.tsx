@@ -72,7 +72,7 @@ function formatDay(day: string): string {
   }).format(new Date(`${day}T00:00:00Z`))
 }
 
-export function DailyPlanner() {
+export function DailyPlanner({ appName = "BeHero Daily" }: { appName?: string })  {
   const [day, setDay] = useState<string | null>(null)
   const [view, setView] = useState<DayView | null>(null)
   const [setup, setSetup] = useState<SetupStatus | null>(null)
@@ -212,7 +212,7 @@ export function DailyPlanner() {
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="font-heading text-2xl font-semibold">BeHero Daily</h1>
+          <h1 className="font-heading text-2xl font-semibold">{appName}</h1>
           <p className="text-sm text-muted-foreground">
             ყოველდღე {VIDEOS_PER_DAY} ვიდეო და {POSTERS_PER_DAY} პოსტერი. გენერაცია ხელით:
             ბარათზე „ახლავე გენერაცია“, ან „ახლავე გაშვება“ დღის ყველა შევსებული სლოტისთვის.
@@ -251,12 +251,14 @@ export function DailyPlanner() {
           >
             <Images className="size-4" /> გალერეა
           </Link>
-          <Link
-            href="/studio"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-sm hover:bg-muted"
-          >
-            <Clapperboard className="size-4" /> სტუდია
-          </Link>
+          {setup?.demo ? null : (
+            <Link
+              href="/studio"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border px-2.5 text-sm hover:bg-muted"
+            >
+              <Clapperboard className="size-4" /> სტუდია
+            </Link>
+          )}
           {setup?.demo ? null : (
             <form action={logout}>
               <Button variant="ghost" type="submit" aria-label="გასვლა">

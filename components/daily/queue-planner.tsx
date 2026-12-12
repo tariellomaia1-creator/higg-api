@@ -435,6 +435,7 @@ export function QueuePlanner({ channel }: { channel: QueueChannel }) {
                     count={waiting.length}
                     canPublish={view.current.connected}
                     badge={view.current.badge}
+                    demo={view.demo}
                     onAct={act}
                   />
                 ))}
@@ -686,7 +687,7 @@ function PagesPanel({
         ) : (
           <>
             <p className="text-xs text-muted-foreground">
-              მონიშნე, სად გინდა პოსტვა: თითოეულს თავისი რიგი, საათები და caption-ები ექნება. behero.ge-ის ლოგო ამ გვერდებზე არ
+              მონიშნე, სად გინდა პოსტვა: თითოეულს თავისი რიგი, საათები და caption-ები ექნება. {view.demo ? "ლოგო" : "behero.ge-ის ლოგო"} ამ გვერდებზე არ
               დაედება.
             </p>
             <ul className="flex flex-col gap-2">
@@ -939,6 +940,7 @@ function QueueRow({
   count,
   canPublish,
   badge,
+  demo,
   onAct,
 }: {
   item: QueueItem
@@ -946,6 +948,8 @@ function QueueRow({
   count: number
   canPublish: boolean
   badge: boolean
+  /** The public demo names the logo generically instead of "behero.ge". */
+  demo: boolean
   onAct: (run: () => Promise<{ ok: boolean; error?: string }>) => Promise<void>
 }) {
   const [caption, setCaption] = useState(item.caption)
@@ -990,12 +994,12 @@ function QueueRow({
               title={item.branding && item.branding !== "done" && item.branding !== "skip" ? item.branding : undefined}
             >
               {item.branding === "done"
-                ? "behero.ge ✓"
+                ? `${demo ? "ლოგო" : "behero.ge"} ✓`
                 : item.branding === "skip"
                   ? "ლოგოს გარეშე"
                   : item.branding
-                    ? "behero.ge ვერ დაედო"
-                    : "behero.ge დაედება"}
+                    ? `${demo ? "ლოგო" : "behero.ge"} ვერ დაედო`
+                    : `${demo ? "ლოგო" : "behero.ge"} დაედება`}
               {item.status === "queued" && (item.branding === null || item.branding === "skip") ? (
                 <button
                   type="button"
