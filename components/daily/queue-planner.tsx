@@ -668,76 +668,123 @@ function PagesPanel({
     setPicked((current) => (on ? [...current, id] : current.filter((entry) => entry !== id)))
   }
 
+  const everyId = view.pages.list.flatMap((page) => [
+    `fbp_${page.pageId}`,
+    ...(page.instagram ? [`igu_${page.instagram.id}`] : []),
+  ])
+  const main = view.channels.find((entry) => entry.id === "fb")
+  const mainInstagram = view.channels.find((entry) => entry.id === "ig")
+  const mainName = main?.label.split(" · ")[0] ?? "ძირითადი გვერდი"
+  const tokenProblem = view.pages.error && /invalidated|validating access token|expired|OAuth|session/i.test(view.pages.error)
+
   return (
-    <details className="rounded-2xl border border-border bg-card p-4 text-sm">
-      <summary className="cursor-pointer font-heading text-lg font-semibold">
-        სხვა გვერდები · {active.length}
-      </summary>
-      <div className="mt-3 flex flex-col gap-3">
-        {!view.pages.configured ? (
-          <p className="text-muted-foreground">
-            სხვა გვერდებზე პოსტვისთვის Vercel-ში დაამატე <code>META_USER_ACCESS_TOKEN</code> (Meta-ს მომხმარებლის token,
-            pages_show_list, pages_manage_posts, pages_read_engagement, instagram_basic, instagram_content_publish
-            უფლებებით) და გადატვირთე საიტი.
-          </p>
-        ) : view.pages.error ? (
-          <p className="text-destructive">{view.pages.error}</p>
-        ) : view.pages.list.length === 0 ? (
-          <p className="text-muted-foreground">token-ით სხვა გვერდი ვერ მოიძებნა (token-ის აღებისას გვერდები მონიშნე).</p>
-        ) : (
-          <>
-            <p className="text-xs text-muted-foreground">
-              მონიშნე, სად გინდა პოსტვა: თითოეულს თავისი რიგი, საათები და caption-ები ექნება. {view.demo ? "ლოგო" : "behero.ge-ის ლოგო"} ამ გვერდებზე არ
-              დაედება.
+    <section className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 text-sm">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 className="font-heading text-lg font-semibold">გვერდები, სადაც პოსტავს</h2>
+        {view.pages.configured && !view.pages.error ? (
+          <span className="text-xs text-muted-foreground">
+            ნაპოვნია {view.pages.list.length + 1} გვერდი · ჩართულია {active.length + 1 + (mainInstagram ? 1 : 0)} არხი
+          </span>
+        ) : null}
+      </div>
+      {!view.pages.configured ? (
+        <p className="text-muted-foreground">
+          სხვა გვერდებზე პოსტვისთვის ჰოსტინგის ცვლადებში დაამატე <code>META_USER_ACCESS_TOKEN</code> (Meta-ს
+          მომხმარებლის token: pages_show_list, pages_manage_posts, pages_read_engagement, instagram_basic,
+          instagram_content_publish უფლებებით) და გააკეთე Redeploy.
+        </p>
+      ) : view.pages.error ? (
+        <div role="alert" className="flex flex-col gap-2 rounded-xl bg-destructive/15 p-3 text-destructive">
+          <p className="font-medium">გვერდების სია ვერ ჩაიტვირთა.</p>
+          {tokenProblem ? (
+            <p>
+              Meta-ს token აღარ მუშაობს (პაროლი შეიცვალა, ვადა გაუვიდა ან Facebook-მა სესია გააუქმა). აიღე ახალი token,
+              Graph API Explorer → Generate Access Token → Extend Access Token. ფანჯარაში მონიშნე ყველა გვერდი. ჩასვი
+              ჰოსტინგის ცვლადებში (<code>META_USER_ACCESS_TOKEN</code> და <code>META_PAGE_ACCESS_TOKEN</code>) და
+              გააკეთე Redeploy. მერე ეს სია აქ გამოჩნდება.
             </p>
-            <ul className="flex flex-col gap-2">
-              {view.pages.list.map((page) => (
-                <li key={page.pageId} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-2">
-                  <span className="min-w-40 font-medium">{page.name}</span>
+          ) : null}
+          <p className="text-xs opacity-80">{view.pages.error}</p>
+        </div>
+      ) : (
+        <>
+          <p className="text-xs text-muted-foreground">
+            მონიშნე, სად გინდა პოსტვა. თითოეულ გვერდს თავისი რიგი, საათები და caption-ები ექნება და ზემოთ ცალკე ჩანართად
+            გამოჩნდება. {view.demo ? "ლოგო" : "behero.ge-ის ლოგო"} ამ გვერდებზე არ დაედება. ახალი გვერდი, რომელიც ჩვენს token-ს
+            არ აქვს, აქ არ ჩანს: მაშინ token ახლიდან აიღე და ყველა გვერდი მონიშნე.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="secondary" size="sm" onClick={() => setPicked(everyId)} disabled={busy}>
+              ყველას მონიშვნა
+            </Button>
+            <Button variant="ghost" size="sm" onClick={() => setPicked([])} disabled={busy}>
+              მოხსნა
+            </Button>
+          </div>
+          <ul className="flex flex-col gap-2">
+            <li className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-2">
+              <span className="min-w-40 font-medium">{mainName}</span>
+              <label className="flex items-center gap-1.5 text-muted-foreground">
+                <input type="checkbox" checked disabled /> Facebook
+              </label>
+              {mainInstagram ? (
+                <label className="flex items-center gap-1.5 text-muted-foreground">
+                  <input type="checkbox" checked disabled /> Instagram
+                </label>
+              ) : null}
+              <span className="text-xs text-muted-foreground">ძირითადი გვერდი, ყოველთვის ჩართულია</span>
+            </li>
+            {view.pages.list.map((page) => (
+              <li key={page.pageId} className="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border pt-2">
+                <span className="min-w-40 font-medium">{page.name}</span>
+                <label className="flex items-center gap-1.5">
+                  <input
+                    id={`page-fb-${page.pageId}`}
+                    type="checkbox"
+                    checked={picked.includes(`fbp_${page.pageId}`)}
+                    onChange={(event) => toggle(`fbp_${page.pageId}`, event.target.checked)}
+                  />
+                  Facebook
+                </label>
+                {page.instagram ? (
                   <label className="flex items-center gap-1.5">
                     <input
-                      id={`page-fb-${page.pageId}`}
+                      id={`page-ig-${page.instagram.id}`}
                       type="checkbox"
-                      checked={picked.includes(`fbp_${page.pageId}`)}
-                      onChange={(event) => toggle(`fbp_${page.pageId}`, event.target.checked)}
+                      checked={picked.includes(`igu_${page.instagram.id}`)}
+                      onChange={(event) => toggle(`igu_${page.instagram!.id}`, event.target.checked)}
                     />
-                    Facebook
+                    Instagram @{page.instagram.username}
                   </label>
-                  {page.instagram ? (
-                    <label className="flex items-center gap-1.5">
-                      <input
-                        id={`page-ig-${page.instagram.id}`}
-                        type="checkbox"
-                        checked={picked.includes(`igu_${page.instagram.id}`)}
-                        onChange={(event) => toggle(`igu_${page.instagram!.id}`, event.target.checked)}
-                      />
-                      Instagram @{page.instagram.username}
-                    </label>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">Instagram არ არის მიბმული</span>
-                  )}
-                </li>
-              ))}
-            </ul>
-            <div>
-              <Button
-                disabled={busy || !changed}
-                onClick={() => {
-                  setBusy(true)
-                  void onAct(async () => {
-                    const result = await saveQueueChannels(picked)
-                    if (result.ok) onNotice("გვერდები შენახულია: ახალი რიგები ზემოთ ჩანართებად გამოჩნდება.")
-                    return result
-                  }).finally(() => setBusy(false))
-                }}
-              >
-                შენახვა
-              </Button>
-            </div>
-          </>
-        )}
-      </div>
-    </details>
+                ) : (
+                  <span className="text-xs text-muted-foreground">Instagram არ არის მიბმული</span>
+                )}
+              </li>
+            ))}
+          </ul>
+          {view.pages.list.length === 0 ? (
+            <p className="text-muted-foreground">
+              token-ით სხვა გვერდი ვერ მოიძებნა. token-ის აღებისას გვერდები მონიშნე.
+            </p>
+          ) : null}
+          <div>
+            <Button
+              disabled={busy || !changed}
+              onClick={() => {
+                setBusy(true)
+                void onAct(async () => {
+                  const result = await saveQueueChannels(picked)
+                  if (result.ok) onNotice("გვერდები შენახულია: ახალი რიგები ზემოთ ჩანართებად გამოჩნდება.")
+                  return result
+                }).finally(() => setBusy(false))
+              }}
+            >
+              შენახვა
+            </Button>
+          </div>
+        </>
+      )}
+    </section>
   )
 }
 
